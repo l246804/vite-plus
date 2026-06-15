@@ -270,16 +270,40 @@ String glob patterns are resolved relative to the package directory by default. 
 
 ### `output`
 
-- **Type:** `Array<string | { pattern: string, base: "workspace" | "package" }>`
-- **Default:** `[]` (nothing is archived)
+- **Type:** `Array<string | { auto: boolean } | { pattern: string, base: "workspace" | "package" }>`
+- **Default:** `[{ auto: true }]` (auto-inferred)
 
-Files the task produces. They get archived after a successful run and restored on a cache hit, so you don't have to rebuild them. Leave it empty (or omit it) and nothing is archived.
+Files the task produces. By default, Vite Task automatically detects files written by the command, archives them after a successful run, and restores them on a cache hit so you don't have to rebuild them.
+
+**Exclude files** from automatic output tracking:
+
+```ts [vite.config.ts]
+tasks: {
+  build: {
+    command: 'vp build',
+    output: [{ auto: true }, '!dist/cache/**'],
+  },
+}
+```
+
+**Specify explicit output files** only without automatic tracking:
 
 ```ts [vite.config.ts]
 tasks: {
   build: {
     command: 'vp build',
     output: ['dist/**', '!dist/cache/**'],
+  },
+}
+```
+
+**Disable output restoration** entirely and cache only terminal output:
+
+```ts [vite.config.ts]
+tasks: {
+  build: {
+    command: 'vp build',
+    output: [],
   },
 }
 ```

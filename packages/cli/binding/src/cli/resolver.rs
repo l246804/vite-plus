@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 use vite_path::AbsolutePath;
 use vite_str::Str;
 use vite_task::config::user::{
-    AutoInput, EnabledCacheConfig, GlobWithBase, InputBase, UserCacheConfig, UserInputEntry,
+    AutoTracking, EnabledCacheConfig, GlobWithBase, InputBase, UserCacheConfig, UserInputEntry,
 };
 
 use super::{
@@ -207,7 +207,7 @@ impl SubcommandResolver {
                         env: None,
                         untracked_env: None,
                         input: Some(vec![
-                            UserInputEntry::Auto(AutoInput { auto: true }),
+                            UserInputEntry::Auto(AutoTracking { auto: true }),
                             exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
                             exclude_glob(
                                 "!node_modules/.vite/vitest/**/results.json",
@@ -319,7 +319,7 @@ fn exclude_glob(pattern: &str, base: InputBase) -> UserInputEntry {
 /// by a runner-aware approach that automatically excludes task output directories.
 fn build_pack_cache_inputs() -> Vec<UserInputEntry> {
     vec![
-        UserInputEntry::Auto(AutoInput { auto: true }),
+        UserInputEntry::Auto(AutoTracking { auto: true }),
         exclude_glob("!node_modules/.vite-temp/**", InputBase::Workspace),
         exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
         exclude_glob("!dist/**", InputBase::Package),
@@ -333,7 +333,7 @@ fn build_pack_cache_inputs() -> Vec<UserInputEntry> {
 /// - `.vite/task-cache`: task runner state files that change after each run
 pub(super) fn check_cache_inputs() -> Vec<UserInputEntry> {
     vec![
-        UserInputEntry::Auto(AutoInput { auto: true }),
+        UserInputEntry::Auto(AutoTracking { auto: true }),
         exclude_glob("!node_modules/.vite-temp/**", InputBase::Workspace),
         exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
         exclude_glob("!node_modules/.vite/task-cache/**", InputBase::Workspace),
