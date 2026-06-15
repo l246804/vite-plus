@@ -324,8 +324,15 @@ async function buildVite() {
     // project then fails with `[MISSING_EXPORT]`. Add the missing `export` here
     // until it is fixed upstream (drop this once vite exports it).
     if (relativePath === '/importGlob.d.ts') {
+      const knownQueryTypeMapPattern = /^type KnownQueryTypeMap\b/m;
+      if (!knownQueryTypeMapPattern.test(rewrittenFile)) {
+        throw new Error(
+          'Expected vite types/importGlob.d.ts to declare non-exported KnownQueryTypeMap. ' +
+            'Upstream may have fixed vitejs/vite#21863; remove the KnownQueryTypeMap export workaround from packages/core/build.ts.',
+        );
+      }
       rewrittenFile = rewrittenFile.replace(
-        /^type KnownQueryTypeMap\b/m,
+        knownQueryTypeMapPattern,
         'export type KnownQueryTypeMap',
       );
     }
