@@ -167,8 +167,8 @@ Environment variables included in the cache fingerprint. When any listed variabl
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  compile: {
+    command: 'webpack --mode production',
     env: ['NODE_ENV'],
   },
 }
@@ -190,8 +190,8 @@ Environment variables passed to the task process but **not** included in the cac
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  deploy: {
+    command: 'node scripts/deploy-preview.mjs',
     untrackedEnv: ['CI', 'GITHUB_ACTIONS'],
   },
 }
@@ -215,8 +215,8 @@ Vite Task automatically detects which files are used by a command (see [Automati
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  typecheck: {
+    command: 'tsc -p tsconfig.json',
     // Use `{ auto: true }` to use automatic fingerprinting (default).
     input: [{ auto: true }, '!**/*.tsbuildinfo', '!dist/**'],
   },
@@ -227,8 +227,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  typecheck: {
+    command: 'tsc -p tsconfig.json',
     input: ['src/**/*.ts', 'vite.config.ts'],
   },
 }
@@ -238,8 +238,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  docs: {
+    command: 'node scripts/build-docs.mjs',
     input: [
       { auto: true },
       { pattern: 'shared-config/**', base: 'workspace' },
@@ -279,8 +279,8 @@ Files the task produces. By default, Vite Task automatically detects files writt
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  assets: {
+    command: 'node scripts/generate-assets.mjs',
     output: [{ auto: true }, '!dist/cache/**'],
   },
 }
@@ -290,8 +290,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  assets: {
+    command: 'node scripts/generate-assets.mjs',
     output: ['dist/**', '!dist/cache/**'],
   },
 }
@@ -301,8 +301,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  report: {
+    command: 'node scripts/generate-report.mjs',
     output: [],
   },
 }
@@ -312,8 +312,8 @@ If a task writes outside its own package, use the object form with `base: "works
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  assets: {
+    command: 'node scripts/generate-assets.mjs',
     output: [
       'dist/**',
       { pattern: 'shared-artifacts/**', base: 'workspace' },

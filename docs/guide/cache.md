@@ -18,12 +18,11 @@ By default, Vite Task automatically tracks files produced by a task, archives th
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
-    output: [{ auto: true }, '!dist/cache/**'],
-  },
+  build: 'vp build',
 }
 ```
+
+`vp build` works with zero cache config: Vite Task infers both the files read by the build and the files written by the build.
 
 When a cache miss occurs, Vite Task tells you exactly why:
 
