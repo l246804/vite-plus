@@ -426,10 +426,16 @@ jobs:
           fi
           output=$(vp run ready 2>&1)
           echo "$output"
-          if ! echo "$output" | grep -q 'cache hit (100%)'; then
-            echo "✗ Expected 100% cache hit"
-            echo "--- vp run --last-details (cache-miss diagnostics) ---"
-            vp run --last-details || true
+          details=$(vp run --last-details 2>&1)
+          echo "--- vp run --last-details ---"
+          echo "$details"
+          combined=$(printf '%s\n%s\n' "$output" "$details")
+          if echo "$combined" | grep -qi 'cache miss:'; then
+            echo "✗ Expected no cacheable task misses"
             exit 1
           fi
-          echo "✓ 100% cache hit verified"
+          if ! echo "$details" | grep -q 'Cache hit - output replayed'; then
+            echo "✗ Expected at least one cacheable task hit"
+            exit 1
+          fi
+          echo "✓ cacheable task hits verified"
