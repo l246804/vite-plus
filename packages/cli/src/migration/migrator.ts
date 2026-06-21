@@ -506,6 +506,16 @@ const OXLINT_NATIVE_PLUGINS = new Set<string>([
   'vue',
 ]);
 
+const OXLINT_NATIVE_RULE_OPTION_KEYS = new Map<string, Set<string>>([
+  [
+    'jsx-a11y/control-has-associated-label',
+    new Set(['depth', 'labelAttributes', 'controlComponents', 'ignoreElements', 'ignoreRoles']),
+  ],
+  // The bundled Oxlint parser accepts this rule with an empty option object, but rejects
+  // eslint-plugin-jsx-a11y's element-to-role map entries such as `{ ul: [...] }`.
+  ['jsx-a11y/no-noninteractive-element-to-interactive-role', new Set()],
+]);
+
 // Legacy wrapper package names that may appear as the target of override
 // aliases left over from earlier vite-plus migrations. `@voidzero-dev/vite-plus-test`
 // was deleted; any catalog/override entry still pointing at it is stale.
@@ -4351,18 +4361,59 @@ function ruleKeyMatchesNamespace(key: string, namespaces: Set<string>): boolean 
   return false;
 }
 
-/** Filter a rules object to only entries whose namespace is recognized. */
-function filterRulesAgainstNamespaces(
-  rules: Record<string, unknown>,
-  namespaces: Set<string>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(rules)) {
-    if (ruleKeyMatchesNamespace(key, namespaces)) {
-      out[key] = value;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sanitizeNativeRuleOptions(
+  ruleKey: string,
+  value: unknown,
+  droppedRuleOptions: Set<string>,
+): unknown {
+  const allowedKeys = OXLINT_NATIVE_RULE_OPTION_KEYS.get(ruleKey);
+  if (!allowedKeys || !Array.isArray(value) || !isRecord(value[1])) {
+    return value;
+  }
+
+  const sanitizedOptions: Record<string, unknown> = {};
+  let changed = false;
+  for (const [key, optionValue] of Object.entries(value[1])) {
+    if (allowedKeys.has(key)) {
+      sanitizedOptions[key] = optionValue;
+    } else {
+      droppedRuleOptions.add(`${ruleKey}.${key}`);
+      changed = true;
     }
   }
-  return out;
+
+  if (!changed) {
+    return value;
+  }
+
+  const sanitizedRule = [...value];
+  sanitizedRule[1] = sanitizedOptions;
+  return sanitizedRule;
+}
+
+function sanitizeRulesAgainstNamespaces(
+  rules: Record<string, unknown>,
+  namespaces: Set<string>,
+  droppedRuleOptions: Set<string>,
+): { rules: Record<string, unknown>; changed: boolean } {
+  const out: Record<string, unknown> = {};
+  let changed = false;
+  for (const [key, value] of Object.entries(rules)) {
+    if (ruleKeyMatchesNamespace(key, namespaces)) {
+      const sanitized = sanitizeNativeRuleOptions(key, value, droppedRuleOptions);
+      out[key] = sanitized;
+      if (sanitized !== value) {
+        changed = true;
+      }
+    } else {
+      changed = true;
+    }
+  }
+  return { rules: out, changed };
 }
 
 /**
@@ -4444,6 +4495,7 @@ function sanitizeMigratedOxlintConfig(
   // Track everything we strip so we can warn the user.
   const allDroppedJsPlugins = new Set<string>();
   const allDroppedPlugins = new Set<string>();
+  const allDroppedRuleOptions = new Set<string>();
 
   // 1. Sanitize base-level jsPlugins.
   const baseSplit = partitionJsPlugins(config.jsPlugins ?? [], availablePackages);
@@ -4480,9 +4532,13 @@ function sanitizeMigratedOxlintConfig(
   // `rules: undefined` property that would shift downstream key
   // emission in the merged vite.config.ts.
   if (config.rules) {
-    const filtered = filterRulesAgainstNamespaces(config.rules, baseNamespaces);
-    if (Object.keys(filtered).length !== Object.keys(config.rules).length) {
-      config.rules = filtered as typeof config.rules;
+    const sanitized = sanitizeRulesAgainstNamespaces(
+      config.rules,
+      baseNamespaces,
+      allDroppedRuleOptions,
+    );
+    if (sanitized.changed) {
+      config.rules = sanitized.rules as typeof config.rules;
     }
   }
 
@@ -4530,9 +4586,13 @@ function sanitizeMigratedOxlintConfig(
 
       // Override rules.
       if (override.rules) {
-        const filtered = filterRulesAgainstNamespaces(override.rules, overrideNamespaces);
-        if (Object.keys(filtered).length !== Object.keys(override.rules).length) {
-          override.rules = filtered as typeof override.rules;
+        const sanitized = sanitizeRulesAgainstNamespaces(
+          override.rules,
+          overrideNamespaces,
+          allDroppedRuleOptions,
+        );
+        if (sanitized.changed) {
+          override.rules = sanitized.rules as typeof override.rules;
         }
       }
     }
@@ -4560,6 +4620,13 @@ function sanitizeMigratedOxlintConfig(
     warnMigration(
       `Stripped unknown plugin reference(s) from the generated lint config: ${[...allDroppedPlugins].join(', ')}. ` +
         "These aren't native Oxlint plugins and no surviving JS plugin contributes them.",
+      report,
+    );
+  }
+  if (allDroppedRuleOptions.size > 0) {
+    warnMigration(
+      `Stripped unsupported rule option(s) from the generated lint config: ${[...allDroppedRuleOptions].join(', ')}. ` +
+        'Oxlint does not accept these migrated ESLint options, so keeping them would make linting fail.',
       report,
     );
   }

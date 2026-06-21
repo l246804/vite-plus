@@ -35,6 +35,7 @@ const {
   injectCreateDefaultTemplate,
   injectFmtDefaults,
   injectLintTypeCheckDefaults,
+  mergeViteConfigFiles,
   rewriteEslintPackageJson,
   detectIncompatibleEslintIntegration,
   preflightGitHooksSetup,
@@ -4779,6 +4780,68 @@ export default defineConfig(({ mode }) => {
     expect(after).toBe(before);
     expect(after).not.toContain('jsPlugins');
     expect(after).not.toContain('prefer-vite-plus-imports');
+  });
+});
+
+describe('mergeViteConfigFiles - migrated Oxlint config sanitization', () => {
+  let tmpDir: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vp-migrator-oxlint-sanitize-'));
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'test' }, null, 2));
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('strips JSX a11y rule options unsupported by bundled Oxlint', () => {
+    fs.writeFileSync(
+      path.join(tmpDir, '.oxlintrc.json'),
+      JSON.stringify(
+        {
+          plugins: ['jsx-a11y'],
+          rules: {
+            'jsx-a11y/control-has-associated-label': [
+              'error',
+              {
+                includeRoles: ['button'],
+                ignoreRoles: ['menu'],
+                depth: 3,
+              },
+            ],
+            'jsx-a11y/no-noninteractive-element-to-interactive-role': [
+              'error',
+              {
+                ul: ['listbox'],
+              },
+            ],
+          },
+        },
+        null,
+        2,
+      ),
+    );
+
+    const report = createMigrationReport();
+    mergeViteConfigFiles(tmpDir, true, report);
+
+    const viteConfig = fs.readFileSync(path.join(tmpDir, 'vite.config.ts'), 'utf8');
+    expect(viteConfig).toContain('"jsx-a11y/control-has-associated-label"');
+    expect(viteConfig).toContain('"ignoreRoles"');
+    expect(viteConfig).toContain('"depth": 3');
+    expect(viteConfig).not.toContain('includeRoles');
+    expect(viteConfig).not.toContain('"ul"');
+    expect(viteConfig).toContain('"jsx-a11y/no-noninteractive-element-to-interactive-role"');
+    expect(viteConfig).toMatch(
+      /"jsx-a11y\/no-noninteractive-element-to-interactive-role": \[\s*"error",\s*\{\s*\}\s*\]/,
+    );
+    expect(report.warnings.join('\n')).toContain(
+      'jsx-a11y/control-has-associated-label.includeRoles',
+    );
+    expect(report.warnings.join('\n')).toContain(
+      'jsx-a11y/no-noninteractive-element-to-interactive-role.ul',
+    );
   });
 });
 
