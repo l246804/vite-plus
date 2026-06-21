@@ -167,8 +167,8 @@ Environment variables included in the cache fingerprint. When any listed variabl
 
 ```ts [vite.config.ts]
 tasks: {
-  compile: {
-    command: 'webpack --mode production',
+  build: {
+    command: 'vp build',
     env: ['NODE_ENV'],
   },
 }
@@ -190,8 +190,8 @@ Environment variables passed to the task process but **not** included in the cac
 
 ```ts [vite.config.ts]
 tasks: {
-  deploy: {
-    command: 'node scripts/deploy-preview.mjs',
+  build: {
+    command: 'vp build',
     untrackedEnv: ['CI', 'GITHUB_ACTIONS'],
   },
 }
@@ -215,8 +215,8 @@ Vite Task automatically detects which files are used by a command (see [Automati
 
 ```ts [vite.config.ts]
 tasks: {
-  typecheck: {
-    command: 'tsc -p tsconfig.json',
+  build: {
+    command: 'vp build',
     // Use `{ auto: true }` to use automatic fingerprinting (default).
     input: [{ auto: true }, '!**/*.tsbuildinfo', '!dist/**'],
   },
@@ -227,8 +227,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  typecheck: {
-    command: 'tsc -p tsconfig.json',
+  build: {
+    command: 'vp build',
     input: ['src/**/*.ts', 'vite.config.ts'],
   },
 }
@@ -238,8 +238,8 @@ tasks: {
 
 ```ts [vite.config.ts]
 tasks: {
-  docs: {
-    command: 'node scripts/build-docs.mjs',
+  build: {
+    command: 'vp build',
     input: [
       { auto: true },
       { pattern: 'shared-config/**', base: 'workspace' },
@@ -270,40 +270,16 @@ String glob patterns are resolved relative to the package directory by default. 
 
 ### `output`
 
-- **Type:** `Array<string | { auto: boolean } | { pattern: string, base: "workspace" | "package" }>`
-- **Default:** `[{ auto: true }]` (auto-inferred)
+- **Type:** `Array<string | { pattern: string, base: "workspace" | "package" }>`
+- **Default:** `[]` (nothing is archived)
 
-Files the task produces. By default, Vite Task automatically detects files written by the command, archives them after a successful run, and restores them on a cache hit so you don't have to rebuild them.
-
-**Exclude files** from automatic output tracking:
+Files the task produces. They get archived after a successful run and restored on a cache hit, so you don't have to rebuild them. Leave it empty (or omit it) and nothing is archived.
 
 ```ts [vite.config.ts]
 tasks: {
-  assets: {
-    command: 'node scripts/generate-assets.mjs',
-    output: [{ auto: true }, '!dist/cache/**'],
-  },
-}
-```
-
-**Specify explicit output files** only without automatic tracking:
-
-```ts [vite.config.ts]
-tasks: {
-  assets: {
-    command: 'node scripts/generate-assets.mjs',
+  build: {
+    command: 'vp build',
     output: ['dist/**', '!dist/cache/**'],
-  },
-}
-```
-
-**Disable output restoration** entirely and cache only terminal output:
-
-```ts [vite.config.ts]
-tasks: {
-  report: {
-    command: 'node scripts/generate-report.mjs',
-    output: [],
   },
 }
 ```
@@ -312,8 +288,8 @@ If a task writes outside its own package, use the object form with `base: "works
 
 ```ts [vite.config.ts]
 tasks: {
-  assets: {
-    command: 'node scripts/generate-assets.mjs',
+  build: {
+    command: 'vp build',
     output: [
       'dist/**',
       { pattern: 'shared-artifacts/**', base: 'workspace' },

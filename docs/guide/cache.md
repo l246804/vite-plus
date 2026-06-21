@@ -10,19 +10,20 @@ When a task runs successfully (exit code 0), its terminal output (stdout/stderr)
 2. **Environment variables:** did any [fingerprinted env vars](/config/run#env) change?
 3. **Input files:** did any file that the command reads change?
 
-If everything matches, the cached terminal output is replayed instantly, written files are restored, and the command does not run.
+If everything matches, the cached output is replayed instantly, and the command does not run.
 
 ::: info
-By default, Vite Task automatically tracks files produced by a task, archives them after a successful run, and restores them on a cache hit. Use [`output`](/config/run#output) to limit, exclude, or disable file restoration.
+By default, only terminal output is cached and replayed. To cache files produced by a task, configure [`output`](/config/run#output) globs. Matching files are archived after a successful run and restored on a cache hit.
 :::
 
 ```ts [vite.config.ts]
 tasks: {
-  build: 'vp build',
+  build: {
+    command: 'vp build',
+    output: ['dist/**'],
+  },
 }
 ```
-
-`vp build` works with zero cache config: Vite Task infers both the files read by the build and the files written by the build.
 
 When a cache miss occurs, Vite Task tells you exactly why:
 
