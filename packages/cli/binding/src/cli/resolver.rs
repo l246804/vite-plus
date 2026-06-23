@@ -208,7 +208,6 @@ impl SubcommandResolver {
                         untracked_env: None,
                         input: Some(vec![
                             UserInputEntry::Auto(AutoTracking { auto: true }),
-                            exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
                             exclude_glob(
                                 "!node_modules/.vite/vitest/**/results.json",
                                 InputBase::Package,
@@ -313,15 +312,13 @@ fn exclude_glob(pattern: &str, base: InputBase) -> UserInputEntry {
     UserInputEntry::GlobWithBase(GlobWithBase { pattern: Str::from(pattern), base })
 }
 
-/// Common cache input entries for build/pack commands.
-/// Excludes .vite-temp config files and dist output files that are both read and written.
+/// Common cache input entries for the pack command.
+/// Excludes dist output files that are both read and written.
 /// TODO: The hardcoded `!dist/**` exclusion is a temporary workaround. It will be replaced
 /// by a runner-aware approach that automatically excludes task output directories.
 fn build_pack_cache_inputs() -> Vec<UserInputEntry> {
     vec![
         UserInputEntry::Auto(AutoTracking { auto: true }),
-        exclude_glob("!node_modules/.vite-temp/**", InputBase::Workspace),
-        exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
         exclude_glob("!dist/**", InputBase::Package),
     ]
 }
@@ -329,13 +326,10 @@ fn build_pack_cache_inputs() -> Vec<UserInputEntry> {
 /// Cache input entries for the check command.
 /// The vp check subprocess is a full vp CLI process (not resolved to a binary like
 /// build/lint/fmt), so it accesses additional directories that must be excluded:
-/// - `.vite-temp`: config compilation cache, read+written during vp CLI startup
 /// - `.vite/task-cache`: task runner state files that change after each run
 pub(super) fn check_cache_inputs() -> Vec<UserInputEntry> {
     vec![
         UserInputEntry::Auto(AutoTracking { auto: true }),
-        exclude_glob("!node_modules/.vite-temp/**", InputBase::Workspace),
-        exclude_glob("!node_modules/.vite-temp/**", InputBase::Package),
         exclude_glob("!node_modules/.vite/task-cache/**", InputBase::Workspace),
         exclude_glob("!node_modules/.vite/task-cache/**", InputBase::Package),
     ]
